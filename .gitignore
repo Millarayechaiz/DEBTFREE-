@@ -1,0 +1,23 @@
+# Entorno virtual
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Base de datos local
+db.sqlite3
+preview.sqlite3
+
+# Archivos que genera collectstatic
+staticfiles/
+
+# Secretos
+.env
+
+# Editores y sistema
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

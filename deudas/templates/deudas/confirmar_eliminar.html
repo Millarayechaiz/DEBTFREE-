@@ -1,0 +1,18 @@
+{% extends "deudas/base.html" %}
+{% block titulo %}Eliminar · DebtFree{% endblock %}
+
+{% block content %}
+<main class="container py-4" style="max-width: 640px;">
+  <h1 class="df-pagina">Eliminar registro</h1>
+  <div class="card"><div class="card-body">
+    <p>¿Seguro que quieres eliminar <strong>{{ object }}</strong>? Esta acción no se puede deshacer.</p>
+    <form method="post">
+      {% csrf_token %}
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+        <a href="{{ volver }}" class="btn btn-outline-secondary">Cancelar</a>
+      </div>
+    </form>
+  </div></div>
+</main>
+{% endblock %}

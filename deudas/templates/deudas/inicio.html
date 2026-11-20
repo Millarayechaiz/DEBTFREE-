@@ -1,0 +1,162 @@
+{% extends "deudas/base.html" %}
+{% block titulo %}DebtFree: Ruta libre de deudas{% endblock %}
+
+{% block content %}
+
+<!-- Encabezado: texto a la izquierda y los tres gráficos a la derecha -->
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-4">
+
+      <div class="col-lg-4">
+        <h1>Proyección de pago de deudas</h1>
+        <p class="df-sub">Compara cómo evolucionan tus deudas con cada estrategia, cuánto demoras en pagarlas y cuánto pagas en intereses.</p>
+        <p class="df-sub">Haz clic en cualquier gráfico para verlo en grande.</p>
+        {% if origen == "ejemplo" %}
+        <p class="df-nota">Caso ficticio con cuatro deudas. Registra las tuyas en la administración para ver tu proyección.</p>
+        {% else %}
+        <p class="df-nota">Ingresos {{ ingresos }} · Gastos {{ gastos }}</p>
+        {% endif %}
+      </div>
+
+      <div class="col-lg-8">
+        <div class="row g-3">
+          <div class="col-md-4"><div class="card df-grafico h-100"><div class="card-body">
+            <div class="df-miniatura"><img src="data:image/png;base64,{{ g_comparacion }}" alt="Comparación de estrategias"></div>
+            <h2>Comparación de estrategias</h2>
+            <p>Saldo total mes a mes con bola de nieve y con avalancha.</p>
+            <button type="button" class="btn df-btn" data-bs-toggle="modal" data-bs-target="#modal-comparacion">Ver gráfico</button>
+          </div></div></div>
+          <div class="col-md-4"><div class="card df-grafico h-100"><div class="card-body">
+            <div class="df-miniatura"><img src="data:image/png;base64,{{ g_nieve }}" alt="Bola de nieve"></div>
+            <h2>Bola de nieve</h2>
+            <p>Saldo de cada deuda pagando primero la de menor monto.</p>
+            <button type="button" class="btn df-btn" data-bs-toggle="modal" data-bs-target="#modal-nieve">Ver gráfico</button>
+          </div></div></div>
+          <div class="col-md-4"><div class="card df-grafico h-100"><div class="card-body">
+            <div class="df-miniatura"><img src="data:image/png;base64,{{ g_avalancha }}" alt="Avalancha"></div>
+            <h2>Avalancha</h2>
+            <p>Saldo de cada deuda pagando primero la de mayor tasa.</p>
+            <button type="button" class="btn df-btn" data-bs-toggle="modal" data-bs-target="#modal-avalancha">Ver gráfico</button>
+          </div></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<main class="container df-main">
+
+  <!-- Datos clave -->
+  <div class="row g-3 df-kpis">
+    <div class="col-6 col-lg-3"><div class="card df-kpi"><div class="card-body">
+      <span class="df-kpi-label">Deuda total</span><span class="df-kpi-valor">{{ deuda_total }}</span></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card df-kpi"><div class="card-body">
+      <span class="df-kpi-label">Dinero para deudas al mes</span><span class="df-kpi-valor">{{ presupuesto_fmt }}</span></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card df-kpi"><div class="card-body">
+      <span class="df-kpi-label">Pagos mínimos</span><span class="df-kpi-valor">{{ minimo_fmt }}</span></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card df-kpi"><div class="card-body">
+      <span class="df-kpi-label">Cuotas pactadas</span><span class="df-kpi-valor">{{ cuotas_fmt }}</span></div></div></div>
+  </div>
+
+  {% if no_alcanza %}
+  <div class="alert alert-danger mt-4"><strong>Atención:</strong> el dinero disponible no alcanza para cubrir los pagos mínimos. Se calculó con el mínimo ({{ minimo_fmt }}).</div>
+  {% endif %}
+
+  <!-- Presupuesto y deudas -->
+  <div class="row g-4 mt-1">
+    <div class="col-lg-4">
+      <div class="card h-100"><div class="card-body">
+        <h2 class="df-titulo">Ajusta tu presupuesto</h2>
+        <p class="text-muted small">Prueba cuánto cambia el resultado si destinas más o menos dinero cada mes.</p>
+        <form method="get">
+          <label class="form-label" for="presupuesto">Dinero mensual para deudas ($)</label>
+          <input class="form-control mb-2" id="presupuesto" type="number" name="presupuesto" value="{{ presupuesto }}" min="0" step="1">
+          <div class="form-text mb-3">Mínimo {{ minimo_fmt }} (suma de los pagos mínimos)</div>
+          <button class="btn btn-primary w-100" type="submit">Calcular</button>
+        </form>
+      </div></div>
+    </div>
+    <div class="col-lg-8">
+      <div class="card h-100"><div class="card-body">
+        <h2 class="df-titulo">Tus deudas</h2>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Deuda</th><th class="text-end">Saldo</th><th class="text-end">Tasa mensual</th><th class="text-end">Pago mínimo</th><th class="text-end">Cuota pactada</th></tr></thead>
+            <tbody>
+            {% for d in deudas %}
+              <tr><td class="fw-semibold">{{ d.nombre }}</td><td class="text-end">{{ d.saldo }}</td><td class="text-end">{{ d.tasa }} %</td><td class="text-end">{{ d.minimo }}</td><td class="text-end">{{ d.cuota }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- Estrategias -->
+  <h2 class="df-seccion">¿Qué estrategia conviene?</h2>
+  <div class="row g-4">
+    <div class="col-md-6">
+      <div class="card df-estrategia {% if gana == 'nieve' %}df-gana{% endif %} h-100"><div class="card-body">
+        {% if gana == 'nieve' %}<span class="badge df-badge">Menor interés</span>{% endif %}
+        <h3>Bola de nieve</h3>
+        <p class="df-desc">Paga primero la deuda de menor saldo.</p>
+        <div class="df-cifras">
+          <div><span class="df-num">{{ nieve.meses|default_if_none:"—" }}</span><span class="df-unidad">meses</span></div>
+          <div><span class="df-num">{{ nieve.interes }}</span><span class="df-unidad">en intereses</span></div>
+        </div>
+      </div></div>
+    </div>
+    <div class="col-md-6">
+      <div class="card df-estrategia {% if gana == 'avalancha' %}df-gana{% endif %} h-100"><div class="card-body">
+        {% if gana == 'avalancha' %}<span class="badge df-badge">Menor interés</span>{% endif %}
+        <h3>Avalancha</h3>
+        <p class="df-desc">Paga primero la deuda de mayor tasa.</p>
+        <div class="df-cifras">
+          <div><span class="df-num">{{ avalancha.meses|default_if_none:"—" }}</span><span class="df-unidad">meses</span></div>
+          <div><span class="df-num">{{ avalancha.interes }}</span><span class="df-unidad">en intereses</span></div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+  <p class="df-ahorro">
+    {% if gana == "avalancha" %}La avalancha ahorra <strong>{{ ahorro }}</strong> en intereses.
+    {% elif gana == "nieve" %}La bola de nieve ahorra en intereses frente a la avalancha.
+    {% else %}Ambas estrategias pagan lo mismo en intereses.{% endif %}
+  </p>
+
+  <!-- Si solo pagas el mínimo -->
+  <h2 class="df-seccion">¿Y si pagas solo el mínimo?</h2>
+  <div class="card df-estrategia border-danger"><div class="card-body">
+    <span class="badge text-bg-danger mb-2">Lo que muchas personas hacen</span>
+    <h3>Solo el pago mínimo</h3>
+    <p class="df-desc">Pagas únicamente el mínimo de cada deuda, sin dinero extra. Evita la mora, pero casi no baja el saldo.</p>
+    {% if solo_minimo.termina %}
+    <div class="df-cifras">
+      <div><span class="df-num">{{ solo_minimo.meses }}</span><span class="df-unidad">meses</span></div>
+      <div><span class="df-num">{{ solo_minimo.interes }}</span><span class="df-unidad">en intereses</span></div>
+    </div>
+    <p class="df-ahorro">Comparado con la mejor estrategia, tardas <strong class="text-danger">{{ solo_minimo.meses_extra }} meses más</strong> y pagas <strong class="text-danger">{{ solo_minimo.interes_extra }} más</strong> en intereses.</p>
+    {% else %}
+    <p class="df-ahorro"><strong class="text-danger">Con solo el mínimo, estas deudas no se terminan de pagar nunca:</strong> el pago no alcanza ni para cubrir los intereses de al menos una de ellas.</p>
+    {% endif %}
+  </div></div>
+
+</main>
+
+<!-- Gráficos en grande -->
+<div class="modal fade" id="modal-comparacion" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title">Comparación de estrategias</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+  <div class="modal-body text-center"><img class="img-fluid" src="data:image/png;base64,{{ g_comparacion }}" alt="Comparación de estrategias"></div>
+</div></div></div>
+<div class="modal fade" id="modal-nieve" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title">Bola de nieve: saldo de cada deuda</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+  <div class="modal-body text-center"><img class="img-fluid" src="data:image/png;base64,{{ g_nieve }}" alt="Bola de nieve"></div>
+</div></div></div>
+<div class="modal fade" id="modal-avalancha" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title">Avalancha: saldo de cada deuda</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+  <div class="modal-body text-center"><img class="img-fluid" src="data:image/png;base64,{{ g_avalancha }}" alt="Avalancha"></div>
+</div></div></div>
+{% endblock %}

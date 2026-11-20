@@ -1,0 +1,59 @@
+{% extends "deudas/base.html" %}
+{% block titulo %}Mis deudas · DebtFree{% endblock %}
+
+{% block content %}
+<section class="hero hero-compacto">
+  <div class="container d-flex justify-content-between align-items-end flex-wrap gap-3">
+    <div>
+      <h1>Mis deudas</h1>
+      <p class="df-sub mb-0">Inventario de tus obligaciones: saldo, tasa de interés mensual (r), cuotas y vencimiento.</p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'deuda_nueva' %}">+ Agregar deuda</a>
+  </div>
+</section>
+<main class="container py-4">
+  <div class="card"><div class="card-body">
+    {% if deudas %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr>
+          <th>Deuda</th>
+          <th class="text-end">Saldo</th>
+          <th class="text-end">Tasa mensual</th>
+          <th class="text-end">Cuota pactada</th>
+          <th class="text-end">Pago minimo</th>
+          <th class="text-end">Cuotas restantes</th>
+          <th class="text-end">Vence el día</th><th></th>
+        </tr></thead>
+        <tbody>
+        {% for d in deudas %}
+          <tr>
+            <td class="fw-semibold">{{ d.nombre }}</td>
+            <td class="text-end">{{ d.saldo_fmt }}</td>
+            <td class="text-end">{{ d.tasa_fmt }} %{% if d.tasa_mensual_pct == 0 %} <span class="badge text-bg-light">sin interés</span>{% endif %}</td>
+            <td class="text-end">{{ d.cuota_pactada_fmt }}</td>
+            <td class="text-end">{{ d.pago_minimo_fmt }}</td>
+            <td class="text-end">{{ d.cuotas_restantes|default_if_none:"—" }}</td>
+            <td class="text-end">{{ d.dia_vencimiento|default_if_none:"—" }}</td>
+            <td class="text-end text-nowrap">
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'deuda_editar' d.pk %}">Editar</a>
+              <a class="btn btn-sm btn-outline-danger" href="{% url 'deuda_eliminar' d.pk %}">Eliminar</a>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot><tr class="fw-bold">
+          <td>Total</td><td class="text-end">{{ saldo_total }}</td>
+          <td></td>
+          <td class="text-end">{{ total_cuotas }}</td>
+          <td class="text-end">{{ minimo_total }}</td><td colspan="3"></td>
+        </tr></tfoot>
+      </table>
+    </div>
+    {% else %}
+    <p class="mb-0 text-muted">Aún no registras deudas. Agrega la primera para ver tu proyección. Mientras tanto, la proyección muestra un caso de ejemplo.</p>
+    {% endif %}
+  </div></div>
+
+</main>
+{% endblock %}

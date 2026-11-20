@@ -1,0 +1,24 @@
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+  <div class="container">
+    <a class="navbar-brand" href="{% url 'inicio' %}">DebtFree</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+            aria-controls="navbarNav" aria-expanded="false" aria-label="Mostrar menú">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item">
+          <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{% url 'inicio' %}">Proyección</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if '/deudas/' in request.path %}active{% endif %}" href="{% url 'deuda_lista' %}">Mis deudas</a>        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if request.path == '/lista/' %}active{% endif %}" href="{% url 'lista' %}">Ingresos y gastos</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="/admin/">Administración</a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>

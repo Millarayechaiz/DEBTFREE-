@@ -1,0 +1,141 @@
+{% extends "deudas/base.html" %}
+{% block titulo %}Ingresos y gastos · DebtFree{% endblock %}
+
+{% block content %}
+<!-- Encabezado: título, descripción y resumen del mes -->
+<section class="hero hero-compacto">
+  <div class="container">
+    <h1>Ingresos y gastos</h1>
+    <p class="df-sub mb-4">Todo lo que entra y lo que sale cada mes, para saber cuánto dinero te queda para pagar deudas.</p>
+
+  <!-- Resumen del mes -->
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="card df-kpi h-100"><div class="card-body">
+      <span class="df-kpi-label">Ingresos del mes</span><span class="df-kpi-valor">{{ total_ingresos }}</span>
+      <small class="text-muted">Fijos {{ ing_fijos }} · Variables {{ ing_variables }}</small></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card df-kpi h-100"><div class="card-body">
+      <span class="df-kpi-label">Gastos del mes</span><span class="df-kpi-valor">{{ total_gastos }}</span>
+      <small class="text-muted">Fijos {{ gas_fijos }} · Variables {{ gas_variables }}</small></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card df-kpi h-100"><div class="card-body">
+      <span class="df-kpi-label">Disponible para deudas</span>
+      <span class="df-kpi-valor {% if disponible_negativo %}text-danger{% endif %}">{{ disponible }}</span>
+      <small class="text-muted">Ingresos − gastos</small></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card df-kpi h-100"><div class="card-body">
+      <span class="df-kpi-label">Carga financiera</span>
+      <span class="df-kpi-valor">{% if carga is not None %}{{ carga }} %{% else %}—{% endif %}</span>
+      <span class="badge text-bg-{{ color }} align-self-start">{{ nivel }}</span></div></div></div>
+  </div>
+  </div>
+</section>
+
+<main class="container py-4 df-main">
+  <!-- Flujo del mes: de los ingresos al dinero para deudas -->
+  <div class="card mb-3"><div class="card-body">
+    <p class="mb-1"><strong>Ingresos {{ total_ingresos }} − Gastos {{ total_gastos }} = {{ disponible }} para deudas</strong></p>
+<p class="mb-0 text-muted">Tus cuotas pactadas suman <strong>{{ total_cuotas }}</strong>
+  {% if pasa_cuotas %}<strong class="text-danger">Te pasas por {{ diferencia_cuotas }}.</strong>
+  {% else %}Después de pagarlas te quedan <strong>{{ libre_cuotas }}</strong> libres.{% endif %}</p>    {% if no_alcanza %}
+    <p class="mb-0 mt-2 text-danger small">El dinero disponible no alcanza para los pagos mínimos. Lo que no se paga queda en el saldo y genera interés el mes siguiente.</p>
+    {% endif %}
+  </div></div>
+  <p class="small text-muted mb-4">
+    Carga financiera: porcentaje del ingreso que se va en los pagos de cuotas de tus deudas ({{ minimo_fmt }}).
+    Los expertos recomiendan no superar el 30 %, y sobre el 50 % se habla de sobreendeudamiento.
+  </p>
+
+  <!-- Gráficos -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+      <img class="img-fluid" alt="Distribución del ingreso mensual" src="data:image/png;base64,{{ g_distribucion }}"></div></div></div>
+    <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+      <h2 class="df-titulo">Cuotas del mes</h2>
+      {% if cuotas %}
+      <div class="table-responsive"><table class="table align-middle mb-3">
+        <thead><tr><th>Deuda</th><th class="text-end">Cuota pactada</th><th class="text-end">Pago mínimo</th><th class="text-end">Vence</th></tr></thead>
+        <tbody>
+        {% for d in cuotas %}
+          <tr><td class="text-nowrap">{{ d.nombre }}</td>
+            <td class="text-end">{{ d.cuota_pactada_fmt }}</td>
+            <td class="text-end text-muted">{{ d.pago_minimo_fmt }}</td>
+            <td class="text-end text-muted text-nowrap">{% if d.dia_vencimiento %}día {{ d.dia_vencimiento }}{% else %}—{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+        <tfoot><tr class="fw-bold"><td>Total</td><td class="text-end">{{ total_cuotas }}</td><td class="text-end">{{ minimo_fmt }}</td><td></td></tr></tfoot>
+      </table></div>
+      <div class="alert alert-{{ estado_cuotas.color }} small mb-0">{{ estado_cuotas.texto }}</div>
+      {% else %}
+      <p class="text-muted mb-0">Aún no registras deudas. Cuando las agregues, aquí verás sus cuotas y si tu dinero disponible alcanza para pagarlas.</p>
+      {% endif %}
+    </div></div></div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Ingresos -->
+    <div class="col-lg-5">
+      <div class="card h-100"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="df-titulo mb-0">Ingresos mensuales</h2>
+          <a class="btn btn-sm btn-primary" href="{% url 'ingreso_nuevo' %}">+ Agregar</a>
+        </div>
+        {% if ingresos %}
+        <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Descripción</th><th class="text-end">Monto</th><th></th></tr></thead>
+          {% regroup ingresos|dictsort:"tipo" by tipo as grupos_ing %}
+          {% for grupo in grupos_ing %}
+          <tbody>
+            <tr class="table-light fw-semibold">
+              <td>{% if grupo.grouper == 'FIJO' %}Fijos{% else %}Variables{% endif %}</td>
+              <td class="text-end">{% if grupo.grouper == 'FIJO' %}{{ ing_fijos }}{% else %}{{ ing_variables }}{% endif %}</td><td></td>
+            </tr>
+            {% for i in grupo.list %}
+            <tr><td>{{ i.descripcion }}</td>
+              <td class="text-end">{{ i.monto_fmt }}</td>
+              <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'ingreso_editar' i.pk %}">Editar</a>
+                <a class="btn btn-sm btn-outline-danger" href="{% url 'ingreso_eliminar' i.pk %}">Eliminar</a>
+              </td></tr>
+            {% endfor %}
+          </tbody>
+          {% endfor %}
+          <tfoot><tr class="fw-bold"><td>Total ingresos</td><td class="text-end">{{ total_ingresos }}</td><td></td></tr></tfoot>
+        </table></div>
+        {% else %}<p class="text-muted mb-0">Aún no registras ingresos.</p>{% endif %}
+      </div></div>
+    </div>
+
+    <!-- Gastos -->
+    <div class="col-lg-7">
+      <div class="card h-100"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="df-titulo mb-0">Gastos mensuales</h2>
+          <a class="btn btn-sm btn-primary" href="{% url 'gasto_nuevo' %}">+ Agregar</a>
+        </div>
+        {% if gastos %}
+        <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Descripción</th><th>Categoría</th><th class="text-end">Monto</th><th></th></tr></thead>
+          {% regroup gastos|dictsort:"tipo" by tipo as grupos_gas %}
+          {% for grupo in grupos_gas %}
+          <tbody>
+            <tr class="table-light fw-semibold">
+              <td colspan="2">{% if grupo.grouper == 'FIJO' %}Gastos fijos{% else %}Gastos variables{% endif %}</td>
+              <td class="text-end">{% if grupo.grouper == 'FIJO' %}{{ gas_fijos }}{% else %}{{ gas_variables }}{% endif %}</td><td></td>
+            </tr>
+            {% for g in grupo.list %}
+            <tr><td>{{ g.descripcion }}</td>
+              <td class="small text-muted" title="{{ g.get_categoria_display }}">{{ g.get_categoria_display|truncatechars:16 }}</td>
+              <td class="text-end">{{ g.monto_fmt }}</td>
+              <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'gasto_editar' g.pk %}">Editar</a>
+                <a class="btn btn-sm btn-outline-danger" href="{% url 'gasto_eliminar' g.pk %}">Eliminar</a>
+              </td></tr>
+            {% endfor %}
+          </tbody>
+          {% endfor %}
+          <tfoot><tr class="fw-bold"><td colspan="2">Total gastos</td><td class="text-end">{{ total_gastos }}</td><td></td></tr></tfoot>
+        </table></div>
+        {% else %}<p class="text-muted mb-0">Aún no registras gastos.</p>{% endif %}
+      </div></div>
+    </div>
+  </div>
+</main>
+{% endblock %}
