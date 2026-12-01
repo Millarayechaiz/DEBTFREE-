@@ -27,8 +27,6 @@ def _png(fig):
     plt.close(fig)
     return base64.b64encode(buf.getvalue()).decode()
 
-
-# ---------- Formularios genéricos ----------
 class _Formulario:
     template_name = "deudas/formulario.html"
     titulo = ""
@@ -60,8 +58,6 @@ class _Eliminar(DeleteView):
         ctx["volver"] = self.success_url
         return ctx
 
-
-# ---------- Deudas ----------
 class DeudaLista(ListView):
     model = Deuda
     template_name = "deudas/deuda_lista.html"
@@ -74,28 +70,21 @@ class DeudaLista(ListView):
         ctx["minimo_total"] = pesos(_suma(qs, "pago_minimo"))
         ctx["total_cuotas"] = pesos(sum(d.cuota_efectiva for d in qs))
         return ctx
-
-
 class DeudaEliminar(_Eliminar):
     model = Deuda
     success_url = reverse_lazy("deuda_lista")
     mensaje = "Deuda eliminada."
 
-
-
 class IngresoEliminar(_Eliminar):
     model = Ingreso
-    success_url = reverse_lazy("presupuesto")
+    success_url = reverse_lazy("lista")
     mensaje = "Ingreso eliminado."
-
 
 class GastoEliminar(_Eliminar):
     model = Gasto
     success_url = reverse_lazy("presupuesto")
     mensaje = "Gasto eliminado."
 
-
-# ---------- Resumen de ingresos y gastos ----------
 class Presupuesto(TemplateView):
     template_name = "deudas/lista.html"
 
@@ -110,7 +99,6 @@ class Presupuesto(TemplateView):
         total_cuotas = sum(d.cuota_efectiva for d in deudas)
         disponible_num = total_ing - total_gas
 
-        # Carga financiera: parte del ingreso que se va en los pagos mínimos de las deudas
         carga = round(total_cuotas / total_ing * 100, 1) if total_ing else None
         if carga is None:
             nivel, color = "Sin ingresos registrados", "secondary"

@@ -19,7 +19,6 @@ class DeudaForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Estilo Bootstrap para todos los campos
         for campo in self.fields.values():
             campo.widget.attrs["class"] = "form-control"
 
